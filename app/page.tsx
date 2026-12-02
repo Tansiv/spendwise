@@ -1,4 +1,6 @@
 
+import Link from "next/link";
+
 export default function HomePage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-8">
@@ -13,19 +15,19 @@ export default function HomePage() {
       </div>
 
       <div className="flex gap-4">
-        <a
+        <Link
           href="/sign-in"
           className="rounded-lg border px-6 py-3 font-medium hover:bg-gray-100"
         >
           Sign In
-        </a>
+        </Link>
 
-        <a
+        <Link
           href="/sign-up"
           className="rounded-lg bg-black px-6 py-3 font-medium text-white hover:bg-gray-800"
         >
           Get Started
-        </a>
+        </Link>
       </div>
     </main>
   );
