@@ -1,3 +1,4 @@
+
 "use server";
 
 import { Prisma } from "@prisma/client";
@@ -6,23 +7,15 @@ import { z } from "zod";
 
 import { getOrCreateUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import type {
+  SerializedTransaction,
+  TransactionType,
+} from "@/types/transaction";
 import {
   createTransactionSchema,
   transactionTypeSchema,
   updateTransactionSchema,
 } from "@/lib/validations/transaction";
-
-type SerializedTransaction = {
-  id: string;
-  title: string;
-  amount: string;
-  type: string;
-  category: string;
-  description: string | null;
-  date: string;
-  createdAt: string;
-  updatedAt: string;
-};
 
 type ActionResult<T> =
   | { success: true; data: T }
@@ -34,7 +27,9 @@ type ActionResult<T> =
 
 const transactionIdSchema = z.string().min(1, "Transaction ID is required.");
 
-export const transactionQuerySchema = z
+// IMPORTANT: Keep this schema private.
+// Files with "use server" may only export async functions.
+const transactionQuerySchema = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(50).default(10),
@@ -63,7 +58,7 @@ function serializeTransaction(transaction: {
     id: transaction.id,
     title: transaction.title,
     amount: transaction.amount.toString(),
-    type: transaction.type,
+    type: transaction.type as TransactionType,
     category: transaction.category,
     description: transaction.description,
     date: transaction.date.toISOString(),
@@ -85,19 +80,35 @@ function isRedirectError(error: unknown) {
 export async function createTransaction(
   input: unknown
 ): Promise<ActionResult<SerializedTransaction>> {
+  let user: Awaited<ReturnType<typeof getOrCreateUser>>;
+
   try {
-    const user = await getOrCreateUser();
-    const parsed = createTransactionSchema.safeParse(input);
+    user = await getOrCreateUser();
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
 
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: "Please correct the transaction details.",
-        fieldErrors: parsed.error.flatten().fieldErrors,
-      };
-    }
+    console.error("Create transaction user lookup failed:", error);
 
-    const transaction = await prisma.transaction.create({
+    return {
+      success: false,
+      error: "Unable to connect your account. Please refresh and try again.",
+    };
+  }
+
+  const parsed = createTransactionSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: "Please correct the transaction details.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  let transaction: Awaited<ReturnType<typeof prisma.transaction.create>>;
+
+  try {
+    transaction = await prisma.transaction.create({
       data: {
         userId: user.id,
         title: parsed.data.title,
@@ -108,14 +119,29 @@ export async function createTransaction(
         date: toUtcDate(parsed.data.date),
       },
     });
-
-    revalidatePath("/dashboard");
-    return { success: true, data: serializeTransaction(transaction) };
   } catch (error) {
-    if (isRedirectError(error)) throw error;
-    console.error("Create transaction failed:", error);
-    return { success: false, error: "Unable to create the transaction." };
+    console.error("Create transaction database write failed:", error);
+
+    return {
+      success: false,
+      error:
+        "Unable to save the transaction. Please check your connection and try again.",
+    };
   }
+
+  try {
+    revalidatePath("/dashboard");
+  } catch (error) {
+    console.error(
+      "Transaction saved, but dashboard revalidation failed:",
+      error
+    );
+  }
+
+  return {
+    success: true,
+    data: serializeTransaction(transaction),
+  };
 }
 
 export async function getTransactions(
@@ -123,7 +149,12 @@ export async function getTransactions(
 ): Promise<
   ActionResult<{
     transactions: SerializedTransaction[];
-    pagination: { page: number; pageSize: number; total: number; totalPages: number };
+    pagination: {
+      page: number;
+      pageSize: number;
+      total: number;
+      totalPages: number;
+    };
   }>
 > {
   try {
@@ -139,6 +170,7 @@ export async function getTransactions(
     }
 
     const { page, pageSize, type, category, search } = parsed.data;
+
     const where: Prisma.TransactionWhereInput = {
       userId: user.id,
       ...(type ? { type } : {}),
@@ -177,8 +209,13 @@ export async function getTransactions(
     };
   } catch (error) {
     if (isRedirectError(error)) throw error;
+
     console.error("Get transactions failed:", error);
-    return { success: false, error: "Unable to retrieve transactions." };
+
+    return {
+      success: false,
+      error: "Unable to retrieve transactions.",
+    };
   }
 }
 
@@ -198,7 +235,8 @@ export async function updateTransaction(
     }
 
     const { id, ...fields } = parsed.data;
-    const data: Prisma.TransactionUpdateManyMutationInput = {
+
+    const data = {
       ...(fields.title !== undefined ? { title: fields.title } : {}),
       ...(fields.amount !== undefined
         ? { amount: new Prisma.Decimal(fields.amount) }
@@ -217,15 +255,27 @@ export async function updateTransaction(
     });
 
     if (result.count === 0) {
-      return { success: false, error: "Transaction not found or access denied." };
+      return {
+        success: false,
+        error: "Transaction not found or access denied.",
+      };
     }
 
     revalidatePath("/dashboard");
-    return { success: true, data: { id } };
+
+    return {
+      success: true,
+      data: { id },
+    };
   } catch (error) {
     if (isRedirectError(error)) throw error;
+
     console.error("Update transaction failed:", error);
-    return { success: false, error: "Unable to update the transaction." };
+
+    return {
+      success: false,
+      error: "Unable to update the transaction.",
+    };
   }
 }
 
@@ -237,22 +287,40 @@ export async function deleteTransaction(
     const parsed = transactionIdSchema.safeParse(input);
 
     if (!parsed.success) {
-      return { success: false, error: "Invalid transaction ID." };
+      return {
+        success: false,
+        error: "Invalid transaction ID.",
+      };
     }
 
     const result = await prisma.transaction.deleteMany({
-      where: { id: parsed.data, userId: user.id },
+      where: {
+        id: parsed.data,
+        userId: user.id,
+      },
     });
 
     if (result.count === 0) {
-      return { success: false, error: "Transaction not found or access denied." };
+      return {
+        success: false,
+        error: "Transaction not found or access denied.",
+      };
     }
 
     revalidatePath("/dashboard");
-    return { success: true, data: { id: parsed.data } };
+
+    return {
+      success: true,
+      data: { id: parsed.data },
+    };
   } catch (error) {
     if (isRedirectError(error)) throw error;
+
     console.error("Delete transaction failed:", error);
-    return { success: false, error: "Unable to delete the transaction." };
+
+    return {
+      success: false,
+      error: "Unable to delete the transaction.",
+    };
   }
 }
