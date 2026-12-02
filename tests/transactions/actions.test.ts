@@ -1,3 +1,4 @@
+
 import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -72,13 +73,42 @@ describe("transaction Server Action security", () => {
 
     const result = await createTransaction(validTransaction);
 
-    expect(result).toMatchObject({ success: true, data: { id: "transaction_owner" } });
+    expect(result).toMatchObject({
+      success: true,
+      data: { id: "transaction_owner" },
+    });
+
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ userId: "user_owner" }),
       })
     );
+
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("returns a structured error when the database write fails", async () => {
+    mocks.create.mockRejectedValue(new Error("database unavailable"));
+
+    const result = await createTransaction(validTransaction);
+
+    expect(result).toEqual({
+      success: false,
+      error:
+        "Unable to save the transaction. Please check your connection and try again.",
+    });
+  });
+
+  it("preserves authentication redirects during transaction creation", async () => {
+    const redirectError = {
+      digest: "NEXT_REDIRECT;replace;/sign-in;307;",
+    };
+
+    mocks.getOrCreateUser.mockRejectedValue(redirectError);
+
+    await expect(createTransaction(validTransaction)).rejects.toBe(
+      redirectError
+    );
   });
 
   it("rejects invalid list filters before querying the database", async () => {
@@ -103,8 +133,16 @@ describe("transaction Server Action security", () => {
 
     expect(result).toMatchObject({
       success: true,
-      data: { pagination: { page: 2, pageSize: 10, total: 1, totalPages: 1 } },
+      data: {
+        pagination: {
+          page: 2,
+          pageSize: 10,
+          total: 1,
+          totalPages: 1,
+        },
+      },
     });
+
     expect(mocks.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         skip: 10,
@@ -130,11 +168,41 @@ describe("transaction Server Action security", () => {
       success: false,
       error: "Transaction not found or access denied.",
     });
+
     expect(mocks.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "transaction_other_user", userId: "user_owner" },
+        where: {
+          id: "transaction_other_user",
+          userId: "user_owner",
+        },
       })
     );
+  });
+
+  it("successfully updates a transaction owned by the authenticated user", async () => {
+    mocks.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await updateTransaction({
+      id: "transaction_owner",
+      title: "Updated groceries",
+    });
+
+    expect(result).toEqual({
+      success: true,
+      data: { id: "transaction_owner" },
+    });
+
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "transaction_owner",
+        userId: "user_owner",
+      },
+      data: {
+        title: "Updated groceries",
+      },
+    });
+
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
   });
 
   it("rejects deletion of a transaction owned by another user", async () => {
@@ -146,15 +214,44 @@ describe("transaction Server Action security", () => {
       success: false,
       error: "Transaction not found or access denied.",
     });
+
     expect(mocks.deleteMany).toHaveBeenCalledWith({
-      where: { id: "transaction_other_user", userId: "user_owner" },
+      where: {
+        id: "transaction_other_user",
+        userId: "user_owner",
+      },
     });
   });
 
+  it("successfully deletes a transaction owned by the authenticated user", async () => {
+    mocks.deleteMany.mockResolvedValue({ count: 1 });
+
+    const result = await deleteTransaction("transaction_owner");
+
+    expect(result).toEqual({
+      success: true,
+      data: { id: "transaction_owner" },
+    });
+
+    expect(mocks.deleteMany).toHaveBeenCalledWith({
+      where: {
+        id: "transaction_owner",
+        userId: "user_owner",
+      },
+    });
+
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
+  });
+
   it("preserves the sign-in redirect for unauthenticated calls", async () => {
-    const redirectError = { digest: "NEXT_REDIRECT;replace;/sign-in;307;" };
+    const redirectError = {
+      digest: "NEXT_REDIRECT;replace;/sign-in;307;",
+    };
+
     mocks.getOrCreateUser.mockRejectedValue(redirectError);
 
-    await expect(createTransaction(validTransaction)).rejects.toBe(redirectError);
+    await expect(createTransaction(validTransaction)).rejects.toBe(
+      redirectError
+    );
   });
 });
