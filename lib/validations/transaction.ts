@@ -50,3 +50,55 @@ export const createTransactionSchema = z.object({
 export type CreateTransactionInput = z.infer<
   typeof createTransactionSchema
 >;
+
+export const updateTransactionSchema = z
+  .object({
+    id: z.string().min(1, "Transaction ID is required."),
+
+    title: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .optional(),
+
+    amount: z
+      .string()
+      .trim()
+      .regex(
+        /^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/,
+        "Enter a valid amount with up to 2 decimal places."
+      )
+      .refine(
+        (value) => Number(value) > 0,
+        "Amount must be greater than zero."
+      )
+      .optional(),
+
+    type: transactionTypeSchema.optional(),
+
+    category: z
+      .string()
+      .trim()
+      .min(1)
+      .max(50)
+      .optional(),
+
+    description: z
+      .string()
+      .trim()
+      .max(500)
+      .nullable()
+      .optional(),
+
+    date: z.iso.date().optional(),
+  })
+  .refine(
+    (data) =>
+      Object.keys(data).some((key) => key !== "id"),
+    "At least one field must be updated."
+  );
+
+export type UpdateTransactionInput = z.infer<
+  typeof updateTransactionSchema
+>;
