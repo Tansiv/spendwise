@@ -64,7 +64,7 @@ export default function TransactionFilters({
           className={inputClass}
         >
           <option value="all" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">All Types</option>
-          <option value="income" className="bg-[var(--bg-secondary)] text-[#0E626B] dark:text-[#BFE7EA]">Income (+)</option>
+          <option value="income" className="bg-[var(--bg-secondary)] text-emerald-700 dark:text-emerald-400 font-bold">Income (+)</option>
           <option value="expense" className="bg-[var(--bg-secondary)] text-[#D46743]">Expense (-)</option>
         </select>
       </div>

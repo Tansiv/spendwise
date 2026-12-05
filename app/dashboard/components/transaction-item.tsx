@@ -47,7 +47,7 @@ export default function TransactionItem({
       <div className="flex items-start gap-4 min-w-0">
         <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${
           isIncome 
-            ? "bg-[#BFE7EA]/20 border-[#BFE7EA]/40 text-[#0E626B] dark:text-[#BFE7EA]" 
+            ? "bg-emerald-950/20 border-emerald-500/30 text-emerald-700 dark:text-emerald-400 dark:bg-emerald-500/15" 
             : "bg-[#D46743]/10 border-[#D46743]/30 text-[#D46743]"
         }`}>
           {isIncome ? <ArrowUpRight className="w-5 h-5 stroke-[2.5]" /> : <ArrowDownLeft className="w-5 h-5 stroke-[2.5]" />}
@@ -65,7 +65,7 @@ export default function TransactionItem({
             <span aria-hidden="true" className="text-[var(--text-muted)]">{"\u2022"}</span>
             <span>{formatDate(transaction.date)}</span>
             <span aria-hidden="true" className="text-[var(--text-muted)]">{"\u2022"}</span>
-            <span className={isIncome ? "text-[#0E626B] dark:text-[#BFE7EA] font-semibold" : "text-[#D46743] font-semibold"}>
+            <span className={isIncome ? "text-emerald-700 dark:text-emerald-400 font-bold" : "text-[#D46743] font-semibold"}>
               {isIncome ? "Income" : "Expense"}
             </span>
           </div>
@@ -81,12 +81,13 @@ export default function TransactionItem({
       <div className="flex shrink-0 items-center justify-between gap-5 sm:justify-end border-t border-[var(--border-color)] pt-3 sm:border-t-0 sm:pt-0">
         <p
           className={`text-lg font-extrabold tabular-nums ${
-            isIncome ? "text-[#0E626B] dark:text-[#BFE7EA]" : "text-[#D46743]"
+            isIncome ? "text-emerald-700 dark:text-emerald-400" : "text-[#D46743]"
           }`}
         >
           {isIncome ? "+" : "\u2212"}
           {formatAmount(transaction.amount, currency)}
         </p>
+
 
         <div className="flex items-center gap-2">
           <button

@@ -58,11 +58,11 @@ export default function HomePage() {
             <div className="rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-5 shadow-sm">
               <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold uppercase"><span>Total Balance</span><Wallet className="w-4 h-4 text-[#D46743]" /></div>
               <p className="mt-2 text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">$12,450.80</p>
-              <span className="mt-1 inline-block text-xs font-semibold text-[#0E626B] dark:text-[#BFE7EA] bg-[#BFE7EA]/20 px-2 py-0.5 rounded-full">+14.2% this month</span>
+              <span className="mt-1 inline-block text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 px-2.5 py-0.5 rounded-full">+14.2% this month</span>
             </div>
             <div className="rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-5 shadow-sm">
-              <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold uppercase"><span>Monthly Income</span><TrendingUp className="w-4 h-4 text-[#0E626B] dark:text-[#BFE7EA]" /></div>
-              <p className="mt-2 text-2xl font-extrabold text-[#0E626B] dark:text-[#BFE7EA] tabular-nums">+$6,200.00</p>
+              <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold uppercase"><span>Monthly Income</span><TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /></div>
+              <p className="mt-2 text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">+$6,200.00</p>
               <span className="mt-1 inline-block text-xs text-[var(--text-secondary)]">2 verified streams</span>
             </div>
             <div className="rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-5 shadow-sm">
