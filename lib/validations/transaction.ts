@@ -8,43 +8,45 @@ export const transactionTypeSchema = z.enum([
 ]);
 
 // Validate transaction data before it reaches the database.
-export const createTransactionSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, "Transaction title is required.")
-    .max(100, "Title cannot exceed 100 characters."),
+export const createTransactionSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, "Transaction title is required.")
+      .max(100, "Title cannot exceed 100 characters."),
 
-  amount: z
-    .string()
-    .trim()
-    .regex(
-      /^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/,
-      "Enter a valid amount with up to 2 decimal places."
-    )
-    .refine(
-      (value) => Number(value) > 0,
-      "Amount must be greater than zero."
-    ),
+    amount: z
+      .string()
+      .trim()
+      .regex(
+        /^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/,
+        "Enter a valid amount with up to 2 decimal places."
+      )
+      .refine(
+        (value) => Number(value) > 0,
+        "Amount must be greater than zero."
+      ),
 
-  type: transactionTypeSchema,
+    type: transactionTypeSchema,
 
-  category: z
-    .string()
-    .trim()
-    .min(1, "Category is required.")
-    .max(50, "Category cannot exceed 50 characters."),
+    category: z
+      .string()
+      .trim()
+      .min(1, "Category is required.")
+      .max(50, "Category cannot exceed 50 characters."),
 
-  description: z
-    .string()
-    .trim()
-    .max(500, "Description cannot exceed 500 characters.")
-    .optional(),
+    description: z
+      .string()
+      .trim()
+      .max(500, "Description cannot exceed 500 characters.")
+      .optional(),
 
-  date: z.iso.date({
-    error: "Enter a valid transaction date.",
-  }),
-});
+    date: z.iso.date({
+      error: "Enter a valid transaction date.",
+    }),
+  })
+  .strict();
 
 // Export the inferred TypeScript type for reuse.
 export type CreateTransactionInput = z.infer<
@@ -93,6 +95,7 @@ export const updateTransactionSchema = z
 
     date: z.iso.date().optional(),
   })
+  .strict()
   .refine(
     (data) =>
       Object.keys(data).some((key) => key !== "id"),

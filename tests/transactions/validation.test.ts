@@ -54,6 +54,15 @@ describe("Create transaction validation", () => {
       createTransactionSchema.safeParse({ ...validTransaction, date: "2026-02-30" }).success
     ).toBe(false);
   });
+
+  it("rejects unknown fields in create requests", () => {
+    expect(
+      createTransactionSchema.safeParse({
+        ...validTransaction,
+        unexpectedField: "hack",
+      }).success
+    ).toBe(false);
+  });
 });
 
 describe("Update transaction validation", () => {
@@ -77,6 +86,16 @@ describe("Update transaction validation", () => {
       updateTransactionSchema.safeParse({
         id: "transaction_123",
         amount: "-50",
+      }).success
+    ).toBe(false);
+  });
+
+  it("rejects unknown fields in update requests", () => {
+    expect(
+      updateTransactionSchema.safeParse({
+        id: "transaction_123",
+        title: "Updated",
+        unexpectedField: "hack",
       }).success
     ).toBe(false);
   });
