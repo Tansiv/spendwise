@@ -22,19 +22,19 @@ export default function TransactionFilters({
   onCategoryChange,
 }: TransactionFiltersProps) {
   const inputClass =
-    "w-full rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/25 transition-all placeholder:text-slate-600";
+    "w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[#D46743] focus:ring-2 focus:ring-[#D46743]/25 transition-all placeholder:text-[var(--text-muted)]";
 
   return (
-    <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-4">
+    <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4 shadow-sm">
       <div className="sm:col-span-2">
         <label
           htmlFor="transaction-search"
-          className="mb-2 block text-xs font-semibold text-slate-300 uppercase tracking-wider"
+          className="mb-2 block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider"
         >
           Search Transactions
         </label>
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--text-muted)]">
             <Search className="w-4 h-4" />
           </div>
           <input
@@ -51,7 +51,7 @@ export default function TransactionFilters({
       <div>
         <label
           htmlFor="transaction-type-filter"
-          className="mb-2 block text-xs font-semibold text-slate-300 uppercase tracking-wider"
+          className="mb-2 block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider"
         >
           Transaction Type
         </label>
@@ -63,21 +63,21 @@ export default function TransactionFilters({
           }
           className={inputClass}
         >
-          <option value="all" className="bg-slate-900">All Types</option>
-          <option value="income" className="bg-slate-900 text-emerald-400">Income (+)</option>
-          <option value="expense" className="bg-slate-900 text-rose-400">Expense (-)</option>
+          <option value="all" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">All Types</option>
+          <option value="income" className="bg-[var(--bg-secondary)] text-[#0E626B] dark:text-[#BFE7EA]">Income (+)</option>
+          <option value="expense" className="bg-[var(--bg-secondary)] text-[#D46743]">Expense (-)</option>
         </select>
       </div>
 
       <div>
         <label
           htmlFor="transaction-category-filter"
-          className="mb-2 block text-xs font-semibold text-slate-300 uppercase tracking-wider"
+          className="mb-2 block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider"
         >
           Category Filter
         </label>
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--text-muted)]">
             <Tag className="w-4 h-4" />
           </div>
           <input
@@ -94,3 +94,4 @@ export default function TransactionFilters({
     </div>
   );
 }
+

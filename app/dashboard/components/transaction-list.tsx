@@ -176,14 +176,14 @@ export default function TransactionList({
   }
 
   return (
-    <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <section className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-6 shadow-sm">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-semibold text-gray-900">
+          <h2 className="text-xl font-extrabold text-[var(--text-primary)]">
             Transaction history
           </h2>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {total} {total === 1 ? "transaction" : "transactions"} found
           </p>
         </div>
@@ -200,7 +200,7 @@ export default function TransactionList({
 
       {deleteError && (
         <div
-          className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+          className="mb-4 rounded-xl bg-[#D46743]/10 border border-[#D46743]/30 p-3 text-sm text-[#D46743] font-semibold"
           role="alert"
         >
           {deleteError}
@@ -213,25 +213,25 @@ export default function TransactionList({
           role="status"
           aria-live="polite"
         >
-          <div className="h-16 animate-pulse rounded-lg bg-gray-100" />
-          <div className="h-16 animate-pulse rounded-lg bg-gray-100" />
-          <div className="h-16 animate-pulse rounded-lg bg-gray-100" />
+          <div className="h-16 animate-pulse rounded-2xl bg-[var(--border-subtle)]" />
+          <div className="h-16 animate-pulse rounded-2xl bg-[var(--border-subtle)]" />
+          <div className="h-16 animate-pulse rounded-2xl bg-[var(--border-subtle)]" />
           <span className="sr-only">Loading transactions...</span>
         </div>
       ) : error ? (
         <div
-          className="rounded-lg bg-red-50 p-4 text-sm text-red-700"
+          className="rounded-xl bg-[#D46743]/10 border border-[#D46743]/30 p-4 text-sm text-[#D46743] font-semibold"
           role="alert"
         >
           {error}
         </div>
       ) : transactions.length === 0 ? (
-        <div className="rounded-lg bg-gray-50 px-4 py-12 text-center">
-          <h3 className="font-medium text-gray-900">
+        <div className="rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] px-4 py-12 text-center">
+          <h3 className="font-bold text-[var(--text-primary)]">
             No transactions found
           </h3>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Try changing your search or filters, or add a transaction.
           </p>
         </div>
@@ -250,8 +250,8 @@ export default function TransactionList({
         </div>
       )}
 
-      <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4">
-        <p className="text-sm text-gray-500">
+      <div className="mt-6 flex items-center justify-between border-t border-[var(--border-color)] pt-4">
+        <p className="text-sm text-[var(--text-secondary)]">
           Page {page} of {totalPages}
         </p>
 
@@ -260,7 +260,7 @@ export default function TransactionList({
             type="button"
             onClick={() => setPage((current) => Math.max(1, current - 1))}
             disabled={page <= 1 || isLoading}
-            className="rounded-lg border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--border-subtle)] disabled:cursor-not-allowed disabled:opacity-40 transition"
           >
             Previous
           </button>
@@ -271,7 +271,7 @@ export default function TransactionList({
               setPage((current) => Math.min(totalPages, current + 1))
             }
             disabled={page >= totalPages || isLoading}
-            className="rounded-lg border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--border-subtle)] disabled:cursor-not-allowed disabled:opacity-40 transition"
           >
             Next
           </button>
@@ -289,3 +289,4 @@ export default function TransactionList({
     </section>
   );
 }
+
