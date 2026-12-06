@@ -222,105 +222,147 @@ export async function getTransactions(
 export async function updateTransaction(
   input: unknown
 ): Promise<ActionResult<{ id: string }>> {
+  let user: Awaited<ReturnType<typeof getOrCreateUser>>;
+
   try {
-    const user = await getOrCreateUser();
-    const parsed = updateTransactionSchema.safeParse(input);
-
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: "Please correct the transaction details.",
-        fieldErrors: parsed.error.flatten().fieldErrors,
-      };
-    }
-
-    const { id, ...fields } = parsed.data;
-
-    const data = {
-      ...(fields.title !== undefined ? { title: fields.title } : {}),
-      ...(fields.amount !== undefined
-        ? { amount: new Prisma.Decimal(fields.amount) }
-        : {}),
-      ...(fields.type !== undefined ? { type: fields.type } : {}),
-      ...(fields.category !== undefined ? { category: fields.category } : {}),
-      ...(fields.description !== undefined
-        ? { description: fields.description || null }
-        : {}),
-      ...(fields.date !== undefined ? { date: toUtcDate(fields.date) } : {}),
-    };
-
-    const result = await prisma.transaction.updateMany({
-      where: { id, userId: user.id },
-      data,
-    });
-
-    if (result.count === 0) {
-      return {
-        success: false,
-        error: "Transaction not found or access denied.",
-      };
-    }
-
-    revalidatePath("/dashboard");
-
-    return {
-      success: true,
-      data: { id },
-    };
+    user = await getOrCreateUser();
   } catch (error) {
     if (isRedirectError(error)) throw error;
 
-    console.error("Update transaction failed:", error);
+    console.error("Update transaction user lookup failed:", error);
+
+    return {
+      success: false,
+      error: "Unable to connect your account. Please refresh and try again.",
+    };
+  }
+
+  const parsed = updateTransactionSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: "Please correct the transaction details.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const { id, ...fields } = parsed.data;
+
+  const data = {
+    ...(fields.title !== undefined ? { title: fields.title } : {}),
+    ...(fields.amount !== undefined
+      ? { amount: new Prisma.Decimal(fields.amount) }
+      : {}),
+    ...(fields.type !== undefined ? { type: fields.type } : {}),
+    ...(fields.category !== undefined ? { category: fields.category } : {}),
+    ...(fields.description !== undefined
+      ? { description: fields.description || null }
+      : {}),
+    ...(fields.date !== undefined ? { date: toUtcDate(fields.date) } : {}),
+  };
+
+  let result: Prisma.BatchPayload;
+
+  try {
+    result = await prisma.transaction.updateMany({
+      where: { id, userId: user.id },
+      data,
+    });
+  } catch (error) {
+    console.error("Update transaction database write failed:", error);
 
     return {
       success: false,
       error: "Unable to update the transaction.",
     };
   }
+
+  if (result.count === 0) {
+    return {
+      success: false,
+      error: "Transaction not found or access denied.",
+    };
+  }
+
+  try {
+    revalidatePath("/dashboard");
+  } catch (error) {
+    console.error(
+      "Transaction updated, but dashboard revalidation failed:",
+      error
+    );
+  }
+
+  return {
+    success: true,
+    data: { id },
+  };
 }
 
 export async function deleteTransaction(
   input: unknown
 ): Promise<ActionResult<{ id: string }>> {
+  let user: Awaited<ReturnType<typeof getOrCreateUser>>;
+
   try {
-    const user = await getOrCreateUser();
-    const parsed = transactionIdSchema.safeParse(input);
+    user = await getOrCreateUser();
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
 
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: "Invalid transaction ID.",
-      };
-    }
+    console.error("Delete transaction user lookup failed:", error);
 
-    const result = await prisma.transaction.deleteMany({
+    return {
+      success: false,
+      error: "Unable to connect your account. Please refresh and try again.",
+    };
+  }
+
+  const parsed = transactionIdSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: "Invalid transaction ID.",
+    };
+  }
+
+  let result: Prisma.BatchPayload;
+
+  try {
+    result = await prisma.transaction.deleteMany({
       where: {
         id: parsed.data,
         userId: user.id,
       },
     });
-
-    if (result.count === 0) {
-      return {
-        success: false,
-        error: "Transaction not found or access denied.",
-      };
-    }
-
-    revalidatePath("/dashboard");
-
-    return {
-      success: true,
-      data: { id: parsed.data },
-    };
   } catch (error) {
-    if (isRedirectError(error)) throw error;
-
-    console.error("Delete transaction failed:", error);
+    console.error("Delete transaction database operation failed:", error);
 
     return {
       success: false,
       error: "Unable to delete the transaction.",
     };
   }
+
+  if (result.count === 0) {
+    return {
+      success: false,
+      error: "Transaction not found or access denied.",
+    };
+  }
+
+  try {
+    revalidatePath("/dashboard");
+  } catch (error) {
+    console.error(
+      "Transaction deleted, but dashboard revalidation failed:",
+      error
+    );
+  }
+
+  return {
+    success: true,
+    data: { id: parsed.data },
+  };
 }
