@@ -254,4 +254,126 @@ describe("transaction Server Action security", () => {
       redirectError
     );
   });
+
+  it("returns a structured error when update database write fails", async () => {
+    mocks.getOrCreateUser.mockResolvedValue({ id: "user_owner" });
+    mocks.updateMany.mockRejectedValue(new Error("database unavailable"));
+
+    const result = await updateTransaction({
+      id: "transaction_owner",
+      title: "Updated groceries",
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: "Unable to update the transaction.",
+    });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("returns a structured error when delete database write fails", async () => {
+    mocks.getOrCreateUser.mockResolvedValue({ id: "user_owner" });
+    mocks.deleteMany.mockRejectedValue(new Error("database unavailable"));
+
+    const result = await deleteTransaction("transaction_owner");
+
+    expect(result).toEqual({
+      success: false,
+      error: "Unable to delete the transaction.",
+    });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("preserves sign-in redirect for unauthenticated update", async () => {
+    const redirectError = {
+      digest: "NEXT_REDIRECT;replace;/sign-in;307;",
+    };
+
+    mocks.getOrCreateUser.mockRejectedValue(redirectError);
+
+    await expect(
+      updateTransaction({ id: "transaction_owner", title: "Updated" })
+    ).rejects.toBe(redirectError);
+  });
+
+  it("preserves sign-in redirect for unauthenticated delete", async () => {
+    const redirectError = {
+      digest: "NEXT_REDIRECT;replace;/sign-in;307;",
+    };
+
+    mocks.getOrCreateUser.mockRejectedValue(redirectError);
+
+    await expect(deleteTransaction("transaction_owner")).rejects.toBe(
+      redirectError
+    );
+  });
+
+  it("reports success when revalidation fails after successful create", async () => {
+    mocks.create.mockResolvedValue(storedTransaction);
+    mocks.revalidatePath.mockImplementation(() => {
+      throw new Error("revalidation failed");
+    });
+
+    const result = await createTransaction(validTransaction);
+
+    expect(result).toMatchObject({
+      success: true,
+      data: { id: "transaction_owner" },
+    });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("reports success when revalidation fails after successful update", async () => {
+    mocks.updateMany.mockResolvedValue({ count: 1 });
+    mocks.revalidatePath.mockImplementation(() => {
+      throw new Error("revalidation failed");
+    });
+
+    const result = await updateTransaction({
+      id: "transaction_owner",
+      title: "Updated groceries",
+    });
+
+    expect(result).toMatchObject({
+      success: true,
+      data: { id: "transaction_owner" },
+    });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("reports success when revalidation fails after successful delete", async () => {
+    mocks.deleteMany.mockResolvedValue({ count: 1 });
+    mocks.revalidatePath.mockImplementation(() => {
+      throw new Error("revalidation failed");
+    });
+
+    const result = await deleteTransaction("transaction_owner");
+
+    expect(result).toMatchObject({
+      success: true,
+      data: { id: "transaction_owner" },
+    });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("returns empty transaction list when no records exist", async () => {
+    mocks.findMany.mockResolvedValue([]);
+    mocks.count.mockResolvedValue(0);
+    mocks.transaction.mockResolvedValue([[], 0]);
+
+    const result = await getTransactions({});
+
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        transactions: [],
+        pagination: {
+          page: 1,
+          pageSize: 10,
+          total: 0,
+          totalPages: 1,
+        },
+      },
+    });
+  });
 });
