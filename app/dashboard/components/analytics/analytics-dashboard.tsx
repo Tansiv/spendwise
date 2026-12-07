@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { getFinancialSummary } from "@/app/actions/analytics";
+import {
+  getCategoryBreakdown,
+  getFinancialSummary,
+  getMonthlyCashFlow,
+  getSpendingTrends,
+} from "@/app/actions/analytics";
 import type {
   AnalyticsRange,
   FinancialSummary as FinancialSummaryType,
@@ -9,6 +14,9 @@ import type {
 
 import AnalyticsRangeSelector from "./analytics-range-selector";
 import FinancialSummary from "./financial-summary";
+import MonthlyCashFlowChart from "./monthly-cash-flow-chart";
+import CategoryBreakdownChart from "./category-breakdown-chart";
+import SpendingTrendsChart from "./spending-trends-chart";
 import AnalyticsLoading from "./analytics-loading";
 import AnalyticsError from "./analytics-error";
 import { BarChart3 } from "lucide-react";
@@ -34,21 +42,41 @@ export default function AnalyticsDashboard({
     currency: initialCurrency,
   });
 
+  const [cashFlow, setCashFlow] = useState<{ month: string; income: string; expenses: string; netCashFlow: string }[]>([]);
+  const [categories, setCategories] = useState<{ category: string; total: string; percentage: number }[]>([]);
+  const [trends, setTrends] = useState<{ date: string; expenses: string }[]>([]);
+
   useEffect(() => {
     let ignore = false;
 
-    async function loadSummary() {
+    async function loadAnalytics() {
       try {
-        const result = await getFinancialSummary({ range });
+        const [
+          summaryRes,
+          cashFlowRes,
+          categoriesRes,
+          trendsRes,
+        ] = await Promise.all([
+          getFinancialSummary({ range }),
+          getMonthlyCashFlow({ range }),
+          getCategoryBreakdown({ range }),
+          getSpendingTrends({ range }),
+        ]);
 
         if (ignore) return;
 
-        if (!result.success) {
-          setError(result.error);
-        } else {
-          setSummary(result.data);
-          setError("");
+        if (!summaryRes.success) {
+          setError(summaryRes.error);
+          return;
         }
+
+        setSummary(summaryRes.data);
+
+        if (cashFlowRes.success) setCashFlow(cashFlowRes.data);
+        if (categoriesRes.success) setCategories(categoriesRes.data);
+        if (trendsRes.success) setTrends(trendsRes.data);
+
+        setError("");
       } catch {
         if (!ignore) {
           setError("Unable to load financial analytics. Please try again.");
@@ -60,7 +88,7 @@ export default function AnalyticsDashboard({
       }
     }
 
-    void loadSummary();
+    void loadAnalytics();
 
     return () => {
       ignore = true;
@@ -113,10 +141,20 @@ export default function AnalyticsDashboard({
         <AnalyticsError error={error} onRetry={handleRetry} />
       ) : (
         <div className="space-y-6">
+          {/* Summary Cards */}
           <FinancialSummary data={summary} />
+
+          {/* Charts Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <MonthlyCashFlowChart data={cashFlow} currency={summary.currency} />
+            <CategoryBreakdownChart
+              data={categories}
+              currency={summary.currency}
+            />
+            <SpendingTrendsChart data={trends} currency={summary.currency} />
+          </div>
         </div>
       )}
     </section>
   );
 }
-
