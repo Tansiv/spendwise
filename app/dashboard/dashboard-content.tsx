@@ -1,8 +1,7 @@
 
 import { UserButton } from "@clerk/nextjs";
 import { getOrCreateUser } from "@/lib/auth";
-import TransactionManager from "./components/transaction-manager";
-import AnalyticsDashboard from "./components/analytics/analytics-dashboard";
+import DashboardTabs from "./components/dashboard-tabs";
 import { Wallet, Sparkles, ShieldCheck, DollarSign } from "lucide-react";
 import { ThemeToggle } from "../components/theme-provider";
 
@@ -84,15 +83,7 @@ export default async function DashboardContent() {
           </div>
         </section>
 
-        {/* Financial Analytics Overview */}
-        <section className="mt-8">
-          <AnalyticsDashboard initialCurrency={user.currency} />
-        </section>
-
-        {/* Transaction Manager Section */}
-        <section className="mt-8">
-          <TransactionManager currency={user.currency} />
-        </section>
+        <DashboardTabs currency={user.currency} />
       </div>
     </main>
   );
