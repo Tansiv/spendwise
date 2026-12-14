@@ -26,6 +26,13 @@ type ActionResult<T> =
     };
 
 const transactionIdSchema = z.string().min(1, "Transaction ID is required.");
+const dateOnlySchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid calendar date.")
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }, "Use a valid calendar date.");
 
 // IMPORTANT: Keep this schema private.
 // Files with "use server" may only export async functions.
@@ -36,8 +43,14 @@ const transactionQuerySchema = z
     type: transactionTypeSchema.optional(),
     category: z.string().trim().min(1).max(50).optional(),
     search: z.string().trim().min(1).max(100).optional(),
+    startDate: dateOnlySchema.optional(),
+    endDate: dateOnlySchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((filters) => !filters.startDate || !filters.endDate || filters.startDate <= filters.endDate, {
+    message: "Start date must be on or before end date.",
+    path: ["endDate"],
+  });
 
 function toUtcDate(value: string) {
   return new Date(`${value}T00:00:00.000Z`);
@@ -169,12 +182,21 @@ export async function getTransactions(
       };
     }
 
-    const { page, pageSize, type, category, search } = parsed.data;
+    const { page, pageSize, type, category, search, startDate, endDate } = parsed.data;
+
+    const dateFilter: Prisma.DateTimeFilter = {};
+    if (startDate) dateFilter.gte = toUtcDate(startDate);
+    if (endDate) {
+      const endExclusive = toUtcDate(endDate);
+      endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
+      dateFilter.lt = endExclusive;
+    }
 
     const where: Prisma.TransactionWhereInput = {
       userId: user.id,
       ...(type ? { type } : {}),
       ...(category ? { category } : {}),
+      ...(startDate || endDate ? { date: dateFilter } : {}),
       ...(search
         ? {
             OR: [
@@ -330,11 +352,30 @@ export async function deleteTransaction(
   let result: Prisma.BatchPayload;
 
   try {
-    result = await prisma.transaction.deleteMany({
-      where: {
-        id: parsed.data,
-        userId: user.id,
-      },
+    result = await prisma.$transaction(async (tx) => {
+      const transaction = await tx.transaction.findFirst({
+        where: { id: parsed.data, userId: user.id },
+        select: { occurrenceId: true },
+      });
+
+      if (!transaction) return { count: 0 };
+
+      const deleted = await tx.transaction.deleteMany({
+        where: { id: parsed.data, userId: user.id },
+      });
+
+      if (deleted.count > 0 && transaction.occurrenceId) {
+        await tx.recurringTransactionOccurrence.updateMany({
+          where: {
+            id: transaction.occurrenceId,
+            status: "PROCESSED",
+            recurringTransaction: { userId: user.id },
+          },
+          data: { status: "DELETED" },
+        });
+      }
+
+      return deleted;
     });
   } catch (error) {
     console.error("Delete transaction database operation failed:", error);
