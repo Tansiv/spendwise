@@ -9,6 +9,12 @@ import {
 } from "../../lib/recurrence/recurrence-engine";
 
 describe("Recurrence Calculation Engine", () => {
+  it("rejects malformed calendar dates instead of normalizing them into another day", () => {
+    expect(() => parseDateOnly("2026-02-30")).toThrow("Invalid date string");
+    expect(() => parseDateOnly("2026-2-03")).toThrow("Invalid date string");
+    expect(formatDateOnly(parseDateOnly(new Date("2026-12-01T23:00:00-08:00")))).toBe("2026-12-02");
+  });
+
   describe("Weekly recurrence", () => {
     it("advances by exactly 7 days per interval", () => {
       const anchor = parseDateOnly("2026-06-01"); // Monday

@@ -9,7 +9,9 @@ const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
   count: vi.fn(),
   updateMany: vi.fn(),
+  findFirst: vi.fn(),
   deleteMany: vi.fn(),
+  updateOccurrenceMany: vi.fn(),
   transaction: vi.fn(),
 }));
 
@@ -24,9 +26,13 @@ vi.mock("@/lib/prisma", () => ({
       findMany: mocks.findMany,
       count: mocks.count,
       updateMany: mocks.updateMany,
+      findFirst: mocks.findFirst,
       deleteMany: mocks.deleteMany,
     },
-    $transaction: mocks.transaction,
+    recurringTransactionOccurrence: {
+      updateMany: mocks.updateOccurrenceMany,
+    },
+    $transaction: (operation: unknown) => mocks.transaction(operation),
   },
 }));
 
@@ -66,6 +72,19 @@ describe("transaction Server Action security", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getOrCreateUser.mockResolvedValue({ id: "user_owner" });
+    mocks.findFirst.mockResolvedValue({ occurrenceId: null });
+    mocks.updateOccurrenceMany.mockResolvedValue({ count: 1 });
+    mocks.transaction.mockImplementation((operation: unknown) =>
+      Array.isArray(operation)
+        ? Promise.resolve([[], 0])
+        : (operation as (client: unknown) => Promise<unknown>)({
+            transaction: {
+              findFirst: mocks.findFirst,
+              deleteMany: mocks.deleteMany,
+            },
+            recurringTransactionOccurrence: { updateMany: mocks.updateOccurrenceMany },
+          })
+    );
   });
 
   it("creates a valid transaction for the authenticated database user", async () => {
@@ -116,6 +135,31 @@ describe("transaction Server Action security", () => {
 
     expect(result.success).toBe(false);
     expect(mocks.findMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed dates and reversed date ranges", async () => {
+    const malformed = await getTransactions({ startDate: "2026-02-30" });
+    const reversed = await getTransactions({ startDate: "2026-12-10", endDate: "2026-12-01" });
+
+    expect(malformed.success).toBe(false);
+    expect(reversed.success).toBe(false);
+    expect(mocks.findMany).not.toHaveBeenCalled();
+  });
+
+  it("applies an inclusive UTC date range to the authenticated user's query", async () => {
+    mocks.transaction.mockResolvedValue([[storedTransaction], 1]);
+
+    await getTransactions({ startDate: "2026-12-01", endDate: "2026-12-31" });
+
+    expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        userId: "user_owner",
+        date: {
+          gte: new Date("2026-12-01T00:00:00.000Z"),
+          lt: new Date("2027-01-01T00:00:00.000Z"),
+        },
+      }),
+    }));
   });
 
   it("scopes list filters and pagination to the authenticated user", async () => {
@@ -233,14 +277,26 @@ describe("transaction Server Action security", () => {
       data: { id: "transaction_owner" },
     });
 
-    expect(mocks.deleteMany).toHaveBeenCalledWith({
-      where: {
-        id: "transaction_owner",
-        userId: "user_owner",
-      },
+    expect(mocks.findFirst).toHaveBeenCalledWith({
+      where: { id: "transaction_owner", userId: "user_owner" },
+      select: { occurrenceId: true },
     });
+    expect(mocks.deleteMany).toHaveBeenCalledWith({ where: { id: "transaction_owner", userId: "user_owner" } });
 
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("marks a generated occurrence deleted in the same transaction as its transaction", async () => {
+    mocks.findFirst.mockResolvedValue({ occurrenceId: "occurrence_1" });
+    mocks.deleteMany.mockResolvedValue({ count: 1 });
+
+    const result = await deleteTransaction("transaction_owner");
+
+    expect(result.success).toBe(true);
+    expect(mocks.updateOccurrenceMany).toHaveBeenCalledWith({
+      where: { id: "occurrence_1", status: "PROCESSED", recurringTransaction: { userId: "user_owner" } },
+      data: { status: "DELETED" },
+    });
   });
 
   it("preserves the sign-in redirect for unauthenticated calls", async () => {

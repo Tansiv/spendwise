@@ -41,12 +41,12 @@ export default function HomePage() {
           Master your money with <span className="text-[#D46743]">precision & elegance.</span>
         </h1>
         <p className="mt-6 text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-          Track expenses, monitor income streams, and build powerful financial habits with a lightning-fast, beautifully crafted workspace.
+          Track expenses, monitor income, and plan around recurring activity in one finance workspace.
         </p>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4">
           <Link href="/sign-up" className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#D46743] px-8 py-4 text-base font-bold text-white hover:bg-[#B85332] shadow-xl shadow-[#D46743]/25 transition transform hover:-translate-y-0.5">
-            Get Started Free <ArrowRight className="w-5 h-5 stroke-[2.5]" />
+            Get Started <ArrowRight className="w-5 h-5 stroke-[2.5]" />
           </Link>
           <Link href="/sign-in" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] px-8 py-4 text-base font-semibold text-[var(--text-primary)] hover:bg-[var(--border-subtle)] transition">
             Sign In to Account
@@ -54,21 +54,18 @@ export default function HomePage() {
         </div>
 
         <div className="mt-16 w-full max-w-4xl rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-6 backdrop-blur-xl shadow-2xl">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
-            <div className="rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-5 shadow-sm">
-              <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold uppercase"><span>Total Balance</span><Wallet className="w-4 h-4 text-[#D46743]" /></div>
-              <p className="mt-2 text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">$12,450.80</p>
-              <span className="mt-1 inline-block text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 px-2.5 py-0.5 rounded-full">+14.2% this month</span>
+          <div className="grid grid-cols-1 gap-4 text-left sm:grid-cols-3">
+            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs font-semibold uppercase text-[var(--text-secondary)]"><span>Transaction ledger</span><Wallet className="h-4 w-4 text-[#D46743]" /></div>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">Record and review income and expenses with categories, search, and date history.</p>
             </div>
-            <div className="rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-5 shadow-sm">
-              <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold uppercase"><span>Monthly Income</span><TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /></div>
-              <p className="mt-2 text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">+$6,200.00</p>
-              <span className="mt-1 inline-block text-xs text-[var(--text-secondary)]">2 verified streams</span>
+            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs font-semibold uppercase text-[var(--text-secondary)]"><span>Budgets & trends</span><TrendingDown className="h-4 w-4 text-[#D46743]" /></div>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">Compare recorded spending with category budgets and historical summaries.</p>
             </div>
-            <div className="rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-5 shadow-sm">
-              <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-semibold uppercase"><span>Total Expenses</span><TrendingDown className="w-4 h-4 text-[#D46743]" /></div>
-              <p className="mt-2 text-2xl font-extrabold text-[#D46743] tabular-nums">-$2,180.40</p>
-              <span className="mt-1 inline-block text-xs text-[var(--text-secondary)]">On track with budget</span>
+            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs font-semibold uppercase text-[var(--text-secondary)]"><span>Recurring plans</span><TrendingUp className="h-4 w-4 text-emerald-700 dark:text-emerald-400" /></div>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">Track repeating schedules and review projected cash flow separately from actual transactions.</p>
             </div>
           </div>
         </div>

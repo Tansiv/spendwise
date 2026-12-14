@@ -10,13 +10,21 @@ export type ScheduleRule = {
 
 export function parseDateOnly(dateStr: string | Date): Date {
   if (dateStr instanceof Date) {
+    if (Number.isNaN(dateStr.getTime())) {
+      throw new Error("Invalid date value.");
+    }
     return new Date(Date.UTC(dateStr.getUTCFullYear(), dateStr.getUTCMonth(), dateStr.getUTCDate()));
   }
-  const [year, month, day] = dateStr.split("T")[0].split("-").map(Number);
-  if (!year || !month || !day || isNaN(year) || isNaN(month) || isNaN(day)) {
+  const datePart = dateStr.split("T")[0];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
     throw new Error(`Invalid date string: ${dateStr}`);
   }
-  return new Date(Date.UTC(year, month - 1, day));
+  const [year, month, day] = datePart.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (formatDateOnly(parsed) !== datePart) {
+    throw new Error(`Invalid date string: ${dateStr}`);
+  }
+  return parsed;
 }
 
 export function formatDateOnly(date: Date): string {
@@ -129,6 +137,59 @@ export function generateOccurrencesInRange(
   }
 
   return results;
+}
+
+/**
+ * Returns the smallest occurrence index such that the occurrence date is on or
+ * after targetDate, without iterating from index 0 through years of history.
+ * Preserves the original startDate anchor while jumping efficiently to the
+ * relevant window. Adjustments are bounded by the interval step.
+ */
+export function calculateFirstOccurrenceIndexAtOrAfter(
+  anchor: Date,
+  frequency: RecurringFrequency,
+  interval: number,
+  targetDate: Date
+): number {
+  const anchorTime = anchor.getTime();
+  const targetTime = targetDate.getTime();
+
+  if (targetTime <= anchorTime) {
+    return 0;
+  }
+
+  let estimate = 0;
+
+  if (frequency === "WEEKLY") {
+    const stepMs = 7 * interval * 24 * 60 * 60 * 1000;
+    estimate = Math.ceil((targetTime - anchorTime) / stepMs);
+  } else if (frequency === "BIWEEKLY") {
+    const stepMs = 14 * interval * 24 * 60 * 60 * 1000;
+    estimate = Math.ceil((targetTime - anchorTime) / stepMs);
+  } else if (frequency === "MONTHLY") {
+    const monthDiff =
+      (targetDate.getUTCFullYear() - anchor.getUTCFullYear()) * 12 +
+      (targetDate.getUTCMonth() - anchor.getUTCMonth());
+    estimate = monthDiff <= 0 ? 0 : Math.ceil(monthDiff / interval);
+  } else if (frequency === "YEARLY") {
+    const yearDiff = targetDate.getUTCFullYear() - anchor.getUTCFullYear();
+    estimate = yearDiff <= 0 ? 0 : Math.ceil(yearDiff / interval);
+  }
+
+  let index = Math.max(0, estimate);
+  while (
+    calculateOccurrenceDate(anchor, frequency, interval, index).getTime() < targetTime
+  ) {
+    index++;
+  }
+  while (
+    index > 0 &&
+    calculateOccurrenceDate(anchor, frequency, interval, index - 1).getTime() >= targetTime
+  ) {
+    index--;
+  }
+
+  return index;
 }
 
 /**

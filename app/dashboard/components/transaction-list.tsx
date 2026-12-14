@@ -45,6 +45,8 @@ export default function TransactionList({
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -74,6 +76,8 @@ export default function TransactionList({
           type: type === "all" ? undefined : type,
           category: category.trim() || undefined,
           search: debouncedSearch || undefined,
+          startDate: startDate || undefined,
+          endDate: endDate || undefined,
         });
 
         if (!active) return;
@@ -110,6 +114,8 @@ export default function TransactionList({
     type,
     category,
     debouncedSearch,
+    startDate,
+    endDate,
     refreshKey,
   ]);
 
@@ -193,9 +199,13 @@ export default function TransactionList({
         search={search}
         type={type}
         category={category}
+        startDate={startDate}
+        endDate={endDate}
         onSearchChange={handleSearchChange}
         onTypeChange={handleTypeChange}
         onCategoryChange={handleCategoryChange}
+        onStartDateChange={(value) => { setStartDate(value); setPage(1); }}
+        onEndDateChange={(value) => { setEndDate(value); setPage(1); }}
       />
 
       {deleteError && (
